@@ -1,5 +1,9 @@
 # Code-Sarthi · Hinglish Code Assistant
 
+**[Live demo · Trace a Python loop in English or Hinglish](https://umangvijay.github.io/ml-Projects/showcase/code-sarthi/)**
+
+Step through a prewritten example without an AWS account or paid API. This preview runs locally in your browser.
+
 Code-Sarthi is a Streamlit study app built for the AI for Bharat Hackathon. It helps learners work through programming concepts in Hinglish, translate text, study PDFs and practise spoken answers.
 
 ## First session
