@@ -21,3 +21,19 @@ class ChunkTests(unittest.TestCase):
         self.assertEqual([c["chunk_index"] for c in chunks], [0, 1])
         self.assertEqual(chunks[0]["content"], first)
         self.assertEqual(chunks[1]["content"], first[-400:] + " " + second)
+
+    def test_short_document_is_not_lost(self):
+        self.assertEqual(self.engine.chunk_text("A small note.")[0]["content"], "A small note.")
+
+    def test_zero_overlap_and_short_tail(self):
+        first = "a" * 3199 + "."
+        chunks = self.engine.chunk_text(first + " Last fact.", overlap=0)
+        self.assertEqual([c["content"] for c in chunks], [first, "Last fact."])
+
+    def test_overlap_alone_is_not_an_extra_chunk(self):
+        self.assertEqual(len(self.engine.chunk_text("a" * 3200, overlap=600)), 1)
+
+    def test_invalid_budget_rejected(self):
+        for overlap in (-1, 800):
+            with self.assertRaises(ValueError):
+                self.engine.chunk_text("x", overlap=overlap)
