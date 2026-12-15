@@ -16,7 +16,7 @@ import re
 import uuid
 from datetime import datetime
 from typing import List, Dict, Optional, Callable
-import boto3
+from local_mode import cloud_client, cloud_enabled
 from botocore.exceptions import ClientError
 import numpy as np
 from tenacity import retry, stop_after_attempt, wait_exponential, retry_if_exception_type
@@ -51,7 +51,7 @@ class RAGEngine:
         kendra_index_id: Optional[str] = None,
         region_name: str = "ap-south-1",
         metadata_file: str = "pdf_metadata.json",
-        use_aws: bool = True,
+        use_aws: Optional[bool] = None,
         s3_bucket_name: str = "code-sarthi-hackathon-data-2026"
     ):
         """
@@ -66,7 +66,7 @@ class RAGEngine:
         """
         self.region_name = region_name
         self.metadata_file = metadata_file
-        self.use_aws = use_aws
+        self.use_aws = cloud_enabled() and (use_aws is None or bool(use_aws))
         self.s3_bucket_name = s3_bucket_name
         
         # Ensure initialization never fails
@@ -74,7 +74,7 @@ class RAGEngine:
             # Initialize AWS Bedrock client for embeddings (if AWS enabled)
             if self.use_aws:
                 try:
-                    self.bedrock_client = boto3.client('bedrock-runtime', region_name=region_name)
+                    self.bedrock_client = cloud_client('bedrock-runtime', region_name=region_name)
                 except Exception as e:
                     print(f"Warning: Could not initialize Bedrock client: {e}")
                     self.bedrock_client = None
@@ -155,7 +155,7 @@ class RAGEngine:
         overlap: int = 100
     ) -> List[Dict[str, any]]:
         """
-        Split text into semantic chunks of 500-1000 tokens
+        Split at sentence boundaries, retaining short documents and final fragments.
         
         Args:
             text: Extracted PDF text to chunk
@@ -168,8 +168,11 @@ class RAGEngine:
         if not text or not text.strip():
             return []
         
+        if not 0 <= overlap < chunk_size <= 1000:
+            raise ValueError("Require 0 <= overlap < chunk_size <= 1000")
         chunks = []
-        
+        pending = False
+
         # Split text into sentences (preserve sentence boundaries)
         sentences = self._split_into_sentences(text)
         
@@ -178,6 +181,7 @@ class RAGEngine:
         chunk_index = 0
         
         for sentence in sentences:
+            pending = True
             sentence_tokens = self._count_tokens(sentence)
             
             # If adding this sentence exceeds max size, save current chunk
@@ -210,22 +214,22 @@ class RAGEngine:
                 
                 # Start new chunk with overlap
                 overlap_text = self._get_overlap_text(current_chunk, overlap)
+                pending = False
                 current_chunk = overlap_text
                 current_tokens = self._count_tokens(current_chunk)
                 chunk_index += 1
         
         # Add final chunk if it has content
-        if current_chunk.strip():
+        if pending and current_chunk.strip():
             final_tokens = self._count_tokens(current_chunk)
-            # Only add if it meets minimum size (500 tokens)
-            if final_tokens >= 500:
-                chunks.append({
-                    'chunk_id': f"chunk_{chunk_index}",
-                    'content': current_chunk.strip(),
-                    'token_count': final_tokens,
-                    'chunk_index': chunk_index
-                })
-        
+            # Keep short documents and new text after the final full chunk.
+            chunks.append({
+                'chunk_id': f"chunk_{chunk_index}",
+                'content': current_chunk.strip(),
+                'token_count': final_tokens,
+                'chunk_index': chunk_index
+            })
+    
         return chunks
 
     
@@ -495,6 +499,8 @@ class RAGEngine:
     
     def _get_overlap_text(self, text: str, overlap_tokens: int) -> str:
         """Get last N tokens of text for overlap"""
+        if overlap_tokens == 0:
+            return ""
         overlap_chars = overlap_tokens * 4
         return text[-overlap_chars:] if len(text) > overlap_chars else text
     
