@@ -70,3 +70,7 @@ The [dependency list](requirements.txt) includes Streamlit, Boto3, PDF parsing l
 - **No voice input** — check microphone permissions in the browser.
 
 A useful next step is to test document chunk boundaries, retrieval with empty inputs and error handling when a cloud service is unavailable.
+
+## License
+
+The [MIT License](LICENSE) covers Umang Vijay’s original code and accompanying documentation. Third-party code, models, datasets, trademarks and other assets retain their respective terms.
