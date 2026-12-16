@@ -1,14 +1,27 @@
-# Code-Sarthi · Hinglish Code Assistant
+# Code Sarthi · A Hinglish code tutor
 
-**[Live demo · Trace a Python loop in English or Hinglish](https://umangvijay.github.io/ml-Projects/showcase/code-sarthi/)**
+Built for the AI for Bharat Hackathon, Code Sarthi helps learners explain code in their own words. The Streamlit app combines code explanations, translation, PDF retrieval and spoken practice.
 
-Step through a prewritten example without an AWS account or paid API. This preview runs locally in your browser.
-
-Code-Sarthi is a Streamlit study app built for the AI for Bharat Hackathon. It helps learners work through programming concepts in Hinglish, translate text, study PDFs and practise spoken answers.
+[Trace a Python loop](https://umangvijay.github.io/ml-Projects/showcase/code-sarthi/) · [Run locally](#local-setup) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting-and-limitations)
 
 ## First session
 
-Try the interface with a short function you wrote. Open **Code Explanation**, paste the function and compare the explanation with the original logic. Use **Text Translation** to revisit unfamiliar wording. For document-based practice, start with a short, non-sensitive PDF. **Voice Viva** provides a separate oral practice flow.
+**Start in the browser.** Choose English or Hinglish and move the **Items processed** slider one step at a time. Predict the next total before moving the slider again. This GitHub Pages exercise uses prewritten explanations and runs without an account or model.
+
+**Try a variation locally.** After [starting Streamlit](#local-setup), open **Code Explanation** and paste the function below. Before reading the explanation, work out what changes when you replace the last number with zero.
+
+```python
+def running_total(numbers):
+    total = 0
+    for number in numbers:
+        total += number
+    return total
+
+
+print(running_total([2, 5, 8]))  # 15
+```
+
+The running totals are 2, 7 and 15. With a final zero, the last total stays at 7. Local mode uses mock responses, so use the Python result to check your reasoning. **Text Translation**, **PDF retrieval** and **Voice Viva** offer separate practice flows.
 
 ## Local setup
 
@@ -28,6 +41,8 @@ Open the URL printed by Streamlit. On Windows, activate the environment with `.v
 
 ## AWS setup
 
+This optional integration may incur charges. Leave `USE_AWS=False` for the local walkthrough.
+
 1. Configure an AWS profile using the standard AWS credential chain. Keep credentials outside the repository.
 2. Check model access and service availability in `ap-south-1`, the region used by [app.py](app.py). Use a bucket you control for features that require S3.
 3. Set `USE_AWS=True` and `S3_BUCKET_NAME` in the shell before launching Streamlit. Open **AWS Status** to check service connectivity.
@@ -38,7 +53,7 @@ export S3_BUCKET_NAME="your-own-bucket-name"
 python -m streamlit run app.py
 ```
 
-Cloud features may incur charges. Use sample inputs while testing. Avoid uploading private code, recordings or documents.
+Use sample inputs while testing. Avoid uploading private code, recordings or documents.
 
 ## Architecture
 
